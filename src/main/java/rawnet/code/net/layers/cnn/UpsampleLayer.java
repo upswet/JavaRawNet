@@ -75,7 +75,11 @@ public class UpsampleLayer extends Layer {
         if (scale < 1)
             throw new IllegalArgumentException("UpsampleLayer.create: scale >= 1, получено " + scale);
 
-        outputShape = computeOutputShape(inputShape, scale);
+        // outputShape уважаем, если он уже задан (например, прочитан из
+        // потока в load()); иначе вычисляем по scale.
+        if (outputShape == null) {
+            outputShape = computeOutputShape(inputShape, scale);
+        }
 
         if (!inputShape.isCnn())
             throw new IllegalArgumentException("UpsampleLayer.create: ожидался CNN-вход, получено " + inputShape);

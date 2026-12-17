@@ -140,6 +140,7 @@ public class TokenPoolingLayer extends Layer implements MaskConsumer, MaskKiller
     private float[] prevDelta;
     private float[] lastInput;
     private float[] lastMask;
+    private float[] allOnes;
 
     // ==================== параметры режима ATTENTION ====================
     //
@@ -193,6 +194,9 @@ public class TokenPoolingLayer extends Layer implements MaskConsumer, MaskKiller
         this.lastInput = new float[T * D];
         this.lastMask = new float[T];
 
+        this.allOnes = new float[T];
+        Arrays.fill(this.allOnes, 1f);
+
         // Параметры ATTENTION — только для этого режима. Для остальных
         // оставляем поля null, чтобы параметрический контракт оставался no-op
         // и не тратил память на неиспользуемые массивы.
@@ -242,10 +246,7 @@ public class TokenPoolingLayer extends Layer implements MaskConsumer, MaskKiller
     @Override
     public float[] forward(float[] input, boolean training) {
         if (input.length != T * D)
-            throw new IllegalArgumentException(
-                    "TokenPoolingLayer.forward: ожидалось " + (T * D) + ", получено " + input.length);
-        float[] allOnes = new float[T];
-        Arrays.fill(allOnes, 1f);
+            throw new IllegalArgumentException("TokenPoolingLayer.forward: ожидалось " + (T * D) + ", получено " + input.length);
         return forwardMasked(input, allOnes, training);
     }
 

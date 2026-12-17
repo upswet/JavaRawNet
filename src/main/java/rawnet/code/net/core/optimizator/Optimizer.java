@@ -8,6 +8,8 @@ public interface Optimizer extends Persistable {
     /**
      * Обновляет веса по их градиентам.
      *
+     * Оптимизатор должен менять переданные параметры а не создавать новые строчки
+     *
      * @param weights    матрица весов [rows][cols]
      * @param weightGrad градиенты весов той же размерности
      * @param batchSize  размер батча, по которому накоплены градиенты;
@@ -17,6 +19,8 @@ public interface Optimizer extends Persistable {
 
     /**
      * Обновляет смещения по их градиентам.
+
+     * Оптимизатор должен менять переданные параметры а не создавать новые строчки
      *
      * @param biases    вектор смещений
      * @param biasGrad  градиенты смещений

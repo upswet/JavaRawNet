@@ -30,23 +30,30 @@ public final class Categorical {
     private Categorical() {}
 
     /**
-     * Сэмплирует индекс из {@code softmax(logits)}.
+     * Сэмплирует индекс из {@code softmax(logits)} с переиспользуемым буфером.
      *
-     * <p><b>Алгоритм.</b> Считаем {@code p = softmax(z)}, затем
-     * {@code r = random()}, идём по накопленной сумме, возвращаем
-     * первый индекс, где {@code acc >= r}. Это стандартный inverse-CDF.
+     * <p>Буфер {@code probs} должен иметь длину {@code logits.length};
+     * содержимое перезаписывается. Позволяет избежать аллокации на каждом
+     * шаге RL-цикла — держите буфер в тренере (например, поле
+     * {@code private final double[] sampleBuf = new double[numActions()];}).
      *
      * @param logits логиты длины {@code K}; не {@code null}, не пуст
      * @param rnd    генератор случайных чисел
+     * @param probs  буфер длины {@code logits.length}; перезаписывается
      * @return индекс в {@code [0, K)}
+     * @throws IllegalArgumentException если {@code probs.length != logits.length}
      */
-    public static int sample(float[] logits, Random rnd) {
+    public static int sample(float[] logits, Random rnd, double[] probs) {
+        if (probs == null || probs.length != logits.length)
+            throw new IllegalArgumentException(
+                    "probs.length=" + (probs == null ? "null" : probs.length)
+                            + " != logits.length=" + logits.length);
+
         float max = logits[0];
         for (int i = 1; i < logits.length; i++)
             if (logits[i] > max) max = logits[i];
 
         double sum = 0.0;
-        double[] probs = new double[logits.length];
         for (int i = 0; i < logits.length; i++) {
             probs[i] = Math.exp(logits[i] - max);
             sum += probs[i];
@@ -59,6 +66,7 @@ public final class Categorical {
         }
         return logits.length - 1;
     }
+
 
     /**
      * Логарифм вероятности действия {@code action} при логитах

@@ -106,6 +106,7 @@ public class SliceLayer extends Layer implements MaskTransform {
     private int length;
 
     private float[] prevDelta;
+    private float[] out;
 
     public SliceLayer setAxis(Axis axis)     { this.axis = Objects.requireNonNull(axis); return this; }
     public SliceLayer setOffset(int offset)  { this.offset = offset; return this; }
@@ -143,6 +144,7 @@ public class SliceLayer extends Layer implements MaskTransform {
         }
 
         this.prevDelta = new float[inputShape.size()];
+        this.out = new float[outputShape.size()];
         return this;
     }
 
@@ -152,21 +154,14 @@ public class SliceLayer extends Layer implements MaskTransform {
             throw new IllegalArgumentException(
                     "SliceLayer.forward: ожидалось " + inputShape.size() + ", получено " + input.length);
 
-        float[] out;
         switch (axis) {
-            case FLAT -> {
-                out = new float[length];
-                System.arraycopy(input, offset, out, 0, length);
-            }
+            case FLAT -> System.arraycopy(input, offset, out, 0, length);
             case CHANNEL -> {
-                int perChannel = inputShape.height() * inputShape.width()
-                        * (inputShape.seqLen() == 0 ? 1 : inputShape.seqLen());
-                out = new float[length * perChannel];
+                int perChannel = inputShape.height() * inputShape.width() * (inputShape.seqLen() == 0 ? 1 : inputShape.seqLen());
                 System.arraycopy(input, offset * perChannel, out, 0, length * perChannel);
             }
             case SEQ -> {
                 int d = inputShape.channels();
-                out = new float[length * d];
                 for (int t = 0; t < length; t++) {
                     System.arraycopy(input, (offset + t) * d, out, t * d, d);
                 }

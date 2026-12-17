@@ -107,6 +107,8 @@ public class InstanceNormLayer extends Layer {
 
     /** {@code xhat[c][i]} — нормированный вход канала {@code c}. */
     private float[][] xhat;
+    /** Буфер {@code dxhat} для backward (переиспользуется по каналам). */
+    private float[] dxhat;
     /** {@code invStd[c]} — {@code 1 / sqrt(var_c + eps)}. */
     private float[] invStd;
 
@@ -156,6 +158,7 @@ public class InstanceNormLayer extends Layer {
         this.prevDelta = new float[size];
         this.xhat      = new float[channels][perChannel];
         this.invStd    = new float[channels];
+        this.dxhat     = new float[perChannel];
         return this;
     }
 
@@ -239,8 +242,7 @@ public class InstanceNormLayer extends Layer {
             float sumDxhat = 0f;
             float sumDxhatXhat = 0f;
 
-            // dgamma, dbeta, dxhat
-            float[] dxhat = new float[perChannel];
+            // dgamma, dbeta, dxhat (dxhat — общий буфер, перезаписывается на каждом канале)
             for (int i = 0; i < perChannel; i++) {
                 float d = deltaNext[base + i];
                 gammaGrad[c] += d * xh[i];

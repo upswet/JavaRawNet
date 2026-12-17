@@ -36,9 +36,8 @@ public class AdamW implements Optimizer {
     private final Map<float[][], float[][]> vW = new IdentityHashMap<>();   //Вторые моменты для весов
     private final Map<float[], float[]> mB = new IdentityHashMap<>();       //Первые моменты для смещений
     private final Map<float[], float[]> vB = new IdentityHashMap<>();       //Вторые моменты для смещений
-    private final Map<Object, Integer> steps = new IdentityHashMap<>();     //Номера шагов для bias correction; ключ — массив параметров
 
-    private final Map<float[][], Integer> weightSteps = new IdentityHashMap<>();
+    private final Map<float[][], Integer> weightSteps = new IdentityHashMap<>(); //Номера шагов для bias correction; ключ — массив параметров
     private final Map<float[], Integer> biasSteps = new IdentityHashMap<>();
 
     /** Конструктор без аргументов — для {@code Persistables.load} (рефлексия) и для {@code load(DataInputStream)}. */

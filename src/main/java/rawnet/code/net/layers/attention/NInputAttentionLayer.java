@@ -445,17 +445,17 @@ public class NInputAttentionLayer extends Layer implements NInputLayer, NInputMa
         Arrays.fill(prevDeltaQ, 0f);
         accumLinearGrad(inputRefs[0], dQ, WqG, bqG, Wq, prevDeltaQ, dModel, Tq);
 
-        // dWkᵢ/dbkᵢ/dXᵢ, dWvᵢ/dbvᵢ/dXᵢ (складываются в prevDeltaKV[g])
+// dWkᵢ/dbkᵢ/dXᵢ, dWvᵢ/dbvᵢ/dXᵢ (складываются в prevDeltaKV[g])
+// Без копирования среза dK/dV: передаём смещение в dK/dV напрямую.
         kvOff = 0;
         for (int g = 0; g < groups; g++) {
             int Tkv = kvLensActual[g];
-            int kvSize = Tkv * dModel;
-            // срез dK/dV для группы g
-            float[] dKg = Arrays.copyOfRange(dK, kvOff * dModel, (kvOff + Tkv) * dModel);
-            float[] dVg = Arrays.copyOfRange(dV, kvOff * dModel, (kvOff + Tkv) * dModel);
+            int dOff = kvOff * dModel;
             Arrays.fill(prevDeltaKV[g], 0f);
-            accumLinearGrad(inputRefs[g + 1], dKg, WkG[g], bkG[g], Wk[g], prevDeltaKV[g], dModel, Tkv);
-            accumLinearGrad(inputRefs[g + 1], dVg, WvG[g], bvG[g], Wv[g], prevDeltaKV[g], dModel, Tkv);
+            accumLinearGrad(inputRefs[g + 1], dK, dOff,
+                    WkG[g], bkG[g], Wk[g], prevDeltaKV[g], dModel, Tkv);
+            accumLinearGrad(inputRefs[g + 1], dV, dOff,
+                    WvG[g], bvG[g], Wv[g], prevDeltaKV[g], dModel, Tkv);
             kvOff += Tkv;
         }
 
@@ -497,6 +497,27 @@ public class NInputAttentionLayer extends Layer implements NInputLayer, NInputMa
         for (int i = 0; i < T; i++) {
             for (int o = 0; o < d; o++) {
                 float dd = dOut[i * d + o];
+                bG[o] += dd;
+                for (int k = 0; k < d; k++) {
+                    WG[o][k] += dd * x[i * d + k];
+                    dPrev[i * d + k] += dd * W[o][k];
+                }
+            }
+        }
+    }
+
+    /**
+     * Как {@link #accumLinearGrad(float[], float[], float[][], float[], float[][], float[], int, int)},
+     * но читает градиент из {@code dOut} начиная со смещения {@code dOutOff}
+     * (в элементах). Позволяет не копировать срез {@code dK}/{@code dV} для
+     * каждой KV-группы — передавать смещение напрямую.
+     */
+    private void accumLinearGrad(float[] x, float[] dOut, int dOutOff,
+                                 float[][] WG, float[] bG,
+                                 float[][] W, float[] dPrev, int d, int T) {
+        for (int i = 0; i < T; i++) {
+            for (int o = 0; o < d; o++) {
+                float dd = dOut[dOutOff + i * d + o];
                 bG[o] += dd;
                 for (int k = 0; k < d; k++) {
                     WG[o][k] += dd * x[i * d + k];

@@ -51,10 +51,10 @@ public final class PpoTrainer implements RlTrainer {
     private final int nEpochs;
     private final int miniBatchSize;
     private final Random rnd;
+    private final double[] sampleBuf;
 
     /** Записанный переход rollout. */
-    private record Step(float[] state, int action, float reward,
-                        float value, boolean done) {}
+    private record Step(float[] state, int action, float reward, float value, boolean done, float[] logits) {}
 
     /** Метрики последней итерации; заполняются в {@link #trainIteration()}. */
     private RlMetrics lastMetrics = new RlMetrics(0f, 0f, 0f, 0f, 0f, 0);
@@ -78,6 +78,7 @@ public final class PpoTrainer implements RlTrainer {
         this.nEpochs = nEpochs;
         this.miniBatchSize = miniBatchSize;
         this.rnd = new Random(seed);
+        this.sampleBuf = new double[env.numActions()];
     }
 
     @Override
@@ -104,11 +105,15 @@ public final class PpoTrainer implements RlTrainer {
             }
 
             float[] logits = actor.forward(s, true);
-            int a = Categorical.sample(logits, rnd);
+            int a = Categorical.sample(logits, rnd, sampleBuf);
             float value = critic.forward(s, true)[0];
 
             Environment.StepResult step = env.step(a);
-            rollout.add(new Step(s.clone(), a, step.reward(), value, step.done()));
+// logits.clone() — actor.forward перезаписывает внутренний буфер
+// на следующем шаге; нам нужны именно эти logits для clip.
+            rollout.add(new Step(s.clone(), a, step.reward(), value, step.done(),
+                    logits.clone()));
+
             totalReward += step.reward();
 
             s = step.observation();
@@ -144,11 +149,13 @@ public final class PpoTrainer implements RlTrainer {
         std = (float) Math.sqrt(std / n) + 1e-8f;
         for (int t = 0; t < n; t++) advantages[t] = (advantages[t] - mean) / std;
 
-        // ==================== 3. Старые logits для clip ====================
-        // Восстанавливаем old logits детерминированно (training = false).
+// ==================== 3. Старые logits для clip ====================
+// Берём logits, сохранённые при сборе rollout (training = true).
+// Пересчёт через forward(training = false) дал бы другие значения
+// при наличии Dropout в policy — ratio != 1 на первой эпохе.
         float[][] oldLogits = new float[n][];
         for (int t = 0; t < n; t++) {
-            oldLogits[t] = actor.forward(rollout.get(t).state(), false).clone();
+            oldLogits[t] = rollout.get(t).logits();
         }
 
         List<Integer> indices = new ArrayList<>(n);

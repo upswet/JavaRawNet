@@ -51,10 +51,13 @@ import java.util.stream.IntStream;
  *
  * <h3>Сериализация</h3>
  * {@link #save(DataOutputStream)} пишет имя класса и формы (через
- * {@code super.save}), затем веса и смещения. Архитектурные параметры
- * (kernelSize, stride, padding, outChannels) должны быть заданы через DTO
- * или {@code setXxx} до {@link #load(DataInputStream)}; {@code outChannels}
- * дополнительно восстанавливается из {@code outputShape.channels()}.
+ * {@code super.save}), затем архитектурные параметры
+ * ({@code kernelSize/stride/padding/outChannels}), веса и смещения.
+ * {@link #load(DataInputStream)} читает всё это из потока и вызывает
+ * {@link #allocateBuffers()} — слой самодостаточен, задавать параметры
+ * через DTO или {@code setXxx} перед {@code load} <b>не нужно</b>.
+ * DTO нужен только для создания слоя до {@code load} (или для
+ * рефлексии — конструктор без аргументов).
  */
 @Accessors(chain = true)
 public class ConvLayer extends Layer {

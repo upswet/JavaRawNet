@@ -159,12 +159,13 @@ public final class CartPoleAlgorithmsComparison {
 
     private static void demoEpisode(Environment env, Functional actor, long seed) {
         java.util.Random rnd = new java.util.Random(seed);
+        final double[] sampleBuf=new double[env.numActions()];;
         float[] s = env.reset();
         float totalReward = 0f;
         int steps = 0;
         while (steps < 500) {
             float[] logits = actor.forward(s, false);
-            int a = Categorical.sample(logits, rnd);
+            int a = Categorical.sample(logits, rnd, sampleBuf);
             Environment.StepResult step = env.step(a);
             s = step.observation();
             totalReward += step.reward();

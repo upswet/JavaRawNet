@@ -12,8 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import rawnet.code.nlp.WordTokenizer;
 
 /**
  * Самопальный BPE (Byte Pair Encoding) — учебная реализация
@@ -84,14 +83,6 @@ public final class Bpe {
     /** Разделитель пар в {@code merges}. */
     private static final String PAIR_SEP = "\u0000";
 
-    /**
-     * Токенизация для подсчёта слов: буквы (включая кириллицу) и
-     * апострофы. {@link Pattern#UNICODE_CHARACTER_CLASS} критичен —
-     * без него {@code \p{L}} = {@code [A-Za-z]}, и кириллица выпадет.
-     */
-    private static final Pattern WORD = Pattern.compile(
-            "[\\p{L}']+", Pattern.UNICODE_CHARACTER_CLASS);
-
     /** Итоговый словарь токенов (символы + слитые пары). */
     private final List<String> vocab = new ArrayList<>();
 
@@ -126,10 +117,7 @@ public final class Bpe {
         // 1) Считаем частоты слов.
         Map<String, Integer> wordFreq = new HashMap<>();
         for (String line : corpus) {
-            Matcher m = WORD.matcher(line);
-            while (m.find()) {
-                String w = m.group().toLowerCase(Locale.ROOT);
-                if (w.isEmpty()) continue;
+            for (String w : WordTokenizer.tokenize(line)) {
                 wordFreq.merge(w, 1, Integer::sum);
             }
         }
@@ -226,9 +214,7 @@ public final class Bpe {
      */
     public List<Integer> encode(String text) {
         List<Integer> out = new ArrayList<>();
-        Matcher m = WORD.matcher(text);
-        while (m.find()) {
-            String w = m.group().toLowerCase(Locale.ROOT);
+        for (String w : WordTokenizer.tokenize(text)) {
             for (String piece : encodeWord(w)) {
                 Integer idx = tokenToIdx.get(piece);
                 out.add(idx != null ? idx : tokenToIdx.getOrDefault("<unk>", 0));

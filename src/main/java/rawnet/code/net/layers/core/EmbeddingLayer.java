@@ -24,65 +24,73 @@ import java.util.concurrent.ThreadLocalRandom;
  *   выход: seq(T, dModel)   — T векторов длины dModel
  * </pre>
  *
- * <h2>Два режима обновления весов</h2>
+ * <h2>Два режима обновления</h2>
  * <ul>
  *   <li><b>Dense</b> ({@code sparseAdamW = false}, по умолчанию):
- *       {@link #update(Optimizer, int)} передаёт весь {@code E} в
+ *       {@link #update(Optimizer, int)} передаёт всю {@code E} в
  *       {@code optimizer.updateWeights(E, EG, batchSize)} — обновляются
- *       все строки, включая те, у которых градиент нулевой. Это стандарт
- *       для маленьких словарей и точной эквивалентности dense-AdamW.</li>
- *   <li><b>Sparse</b> ({@code sparseAdamW = true}):
- *       {@link #update(Optimizer, int)} использует <b>своё</b> состояние
- *       AdamW по строкам ({@code m}, {@code v}, {@code step} — для каждой
- *       строки отдельно) и обновляет только строки с ненулевым градиентом
- *       (или явно переданные через
- *       {@link #updateSparseAdamW(int[], int)}). Для word2vec при
- *       {@code vocab=30k} и батче 512 это даёт ×10–15 по скорости.</li>
+ *       все строки, включая нулевые. Стандарт для маленьких словарей.</li>
+ *   <li><b>Sparse</b> ({@code sparseAdamW = true}): слой держит своё
+ *       состояние AdamW по строкам ({@code m/v/step}) и обновляет только
+ *       строки с ненулевым градиентом. Для word2vec при {@code vocab=30k}
+ *       и батче 512 это даёт ×10–15 по скорости.</li>
+ * </ul>
+ *
+ * <h2>Стоимость sparse-обновления</h2>
+ * Два способа:
+ * <ul>
+ *   <li>{@link #update(Optimizer, int)} — слой сам ищет задействованные
+ *       строки полным проходом по {@code EG} ({@link #collectTouchedFromEG()}),
+ *       это <b>O(vocab·dModel)</b> на батч. Для больших словарей
+ *       съедает выигрыш от sparse.</li>
+ *   <li>{@link #updateSparseAdamW(int[], int)} — вызывающий сам передаёт
+ *       список индексов; <b>O(|touched|·dModel)</b>. <b>Рекомендуется</b>
+ *       для больших словарей (word2vec-цикл).</li>
  * </ul>
  *
  * <h2>Гиперпараметры sparse AdamW</h2>
- * Если в DTO задан {@code sparseAdamW = true}:
- * <ul>
- *   <li>значения {@code sparseLr}, {@code sparseBeta1}, {@code sparseBeta2},
- *       {@code sparseEps}, {@code sparseWeightDecay} {@code >= 0} — используются
- *       напрямую;</li>
- *   <li>значения {@code < 0} — берутся из переданного {@link AdamW}
- *       (через геттеры). Если переданный оптимизатор — не {@link AdamW}
- *       и поле {@code < 0} — будет исключение.</li>
- * </ul>
- *
- * <p>Удобные фабрики в {@link Dto}:
- * <ul>
- *   <li>{@code withSparseAdamW()} — всё из {@link AdamW};</li>
- *   <li>{@code withSparseAdamW(float lr)} — только {@code lr}, остальное
- *       из {@link AdamW};</li>
- *   <li>{@code withSparseAdamW(lr, beta1, beta2, eps, weightDecay)} — всё явно.</li>
- * </ul>
+ * В DTO: {@code sparseLr/Beta1/Beta2/Eps/WeightDecay}. Значение {@code >= 0}
+ * используется напрямую; {@code < 0} — берётся из переданного {@link AdamW}
+ * (через геттеры). Если оптимизатор — не {@link AdamW} и поле {@code < 0} —
+ * будет исключение. Фабрики: {@code Dto.withSparseAdamW()},
+ * {@code withSparseAdamW(lr)}, {@code withSparseAdamW(lr, beta1, beta2, eps, wd)}.
  *
  * <h2>Weight decay</h2>
  * Dense-AdamW регуляризует <b>все</b> строки; sparse — <b>только
- * задействованные</b>. Это стандартное поведение sparse word2vec. Если
- * нужна точная эквивалентность dense-AdamW — оставьте
+ * задействованные</b>. Для точной эквивалентности dense-AdamW оставьте
  * {@code sparseAdamW = false}.
  *
  * <h2>zeroGrad в sparse-режиме</h2>
- * В sparse-режиме {@link #updateSparseAdamW(int[], int)} сам обнуляет
- * градиенты обновлённых строк. Вызывать {@link #zeroGrad()} в горячем
- * цикле <b>не нужно</b> — это лишняя O(vocab·dModel) работа на батч.
- * Если в одном батче часть строк не была обновлена (например, из-за
- * {@link #freezeRows}), их градиенты останутся, но на следующем батче
- * {@code backward} будет копить поверх — если это нежелательно, вызывайте
+ * {@link #updateSparseAdamW(int[], int)} сам обнуляет градиенты
+ * обновлённых строк — {@link #zeroGrad()} в горячем цикле не нужен.
+ * Если часть строк не обновлялась (например, из-за {@link #freezeRows}),
+ * их градиенты останутся; при нежелательности — вызывайте
  * {@link #zeroGrad()} вручную или не используйте заморозку.
  *
  * <h2>Расширение словаря и transfer learning</h2>
  * <ul>
- *   <li>{@link #getWeights()} / {@link #setWeights(float[][])} — вся таблица;</li>
- *   <li>{@link #getRow(int)} / {@link #setRow(int, float[])} — одно слово;</li>
+ *   <li>{@link #getWeights()}/{@link #setWeights(float[][])} — вся таблица;</li>
+ *   <li>{@link #getRow(int)}/{@link #setRow(int, float[])} — одно слово;</li>
  *   <li>{@link #expand(int, float[][])} — расширить, сохранив индексы;</li>
  *   <li>{@link #expandAndRemap(int, int[], float[][])} — расширить с
- *       перестановкой (если словарь пересортировали);</li>
+ *       перестановкой индексов;</li>
  *   <li>{@link #freezeRows(int)} — заморозить префикс строк.</li>
  * </ul>
+ * После {@code expand}/{@code expandAndRemap} sparse-состояние сбрасывается
+ * (индексы строк изменились) и переаллоцируется лениво.
+ *
+ * <h2>Сериализация</h2>
+ * Сохраняются формы, архитектурные поля ({@code vocab/dModel/frozenUpTo}),
+ * флаг sparse, гиперпараметры и таблица {@code E}. Sparse-состояние
+ * ({@code m/v/step}) <b>не</b> сохраняется — после загрузки sparse начнётся
+ * с чистого листа (стандартно: для инференса состояние оптимизатора не нужно).
+ *
+ * <h2>Контракт in-place</h2>
+ * {@link #update(Optimizer, int)} полагается на контракт
+ * {@link Optimizer#updateWeights} — мутация массива {@code weights}
+ * in-place (см. javadoc {@code Optimizer}). В dense-режиме с
+ * {@code frozenUpTo > 0} слой копирует <b>ссылки</b> на строки хвоста
+ * {@code E}; обновления оптимизатора попадают прямо в них.
  */
 @Accessors(chain = true)
 public class EmbeddingLayer extends Layer implements IndexConsumer {
@@ -359,6 +367,14 @@ public class EmbeddingLayer extends Layer implements IndexConsumer {
      *
      * <p>В sparse-режиме {@link #zeroGrad()} вызывать не нужно —
      * {@link #updateSparseAdamW} сам обнуляет градиенты обновлённых строк.
+     *
+     *
+     *  * <p><b>Стоимость.</b> В sparse-режиме этот метод вызывает
+     *  * {@link #collectTouchedFromEG()} — полный проход по {@code EG}
+     *  * (<b>O(vocab·dModel)</b>). Для больших словарей это дорого; если
+     *  * список задействованных индексов известен вызывающему, используйте
+     *  * {@link #updateSparseAdamW(int[], int)} напрямую — он делает
+     *  * <b>O(|touched|·dModel)</b>.
      */
     @Override
     public void update(Optimizer optimizer, int batchSize) {
@@ -457,6 +473,11 @@ public class EmbeddingLayer extends Layer implements IndexConsumer {
         }
         int n = vocab - frozenUpTo;
         if (n <= 0) return;
+        // Копируем ССЫЛКИ на строки хвоста E (не сами строки): оптимизатор
+        // по контракту Optimizer.updateWeights мутирует weights[i][j] in-place,
+        // поэтому обновления попадают прямо в E[frozenUpTo+i]. Обратное
+        // копирование w → E ниже — no-op по ссылкам (строки те же), оставлено
+        // для симметрии и на случай, если контракт когда-нибудь изменится.
         float[][] w = new float[n][];
         float[][] g = new float[n][];
         System.arraycopy(E,  frozenUpTo, w, 0, n);
@@ -465,7 +486,15 @@ public class EmbeddingLayer extends Layer implements IndexConsumer {
         System.arraycopy(w, 0, E, frozenUpTo, n);
     }
 
-    /** Собирает индексы, у которых {@code EG} не полностью нулевой. */
+    /**
+     * Собирает индексы строк, у которых {@code EG} не полностью нулевой.
+     *
+     * <p><b>O(vocab·dModel)</b> — полный проход по всей таблице градиентов.
+     * Вызывается из {@link #update(Optimizer, int)} в sparse-режиме, когда
+     * вызывающий не передал список {@code touched} явно. Для больших
+     * словарей (word2vec, {@code vocab=30k+}) это узкое место; используйте
+     * {@link #updateSparseAdamW(int[], int)} с явным списком.
+     */
     private int[] collectTouchedFromEG() {
         int[] buf = new int[64];
         int n = 0;

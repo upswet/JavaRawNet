@@ -14,9 +14,18 @@ import java.util.Random;
  * {@code Q(s,a) += α·(r + γ·max Q(s',a') − Q(s,a))}.
  *
  * <h2>Ограничения</h2>
- * Только для сред с {@code observationSize()} ≤ {@link #MAX_STATES}
- * (иначе таблица не влезет в память). Для CartPole (непрерывное
- * наблюдение) нужен DQN — см. главу 14.3.
+ * <ul>
+ *   <li>Только для сред с {@code observationSize()} ≤ {@link #MAX_STATES}
+ *       (иначе таблица не влезет в память). Для CartPole (непрерывное
+ *       наблюдение) нужен DQN.</li>
+ *   <li><b>Наблюдение должно быть one-hot</b>: ровно один элемент
+ *       {@code > 0.5}, остальные {@code ≤ 0.5}. Индекс этого элемента —
+ *       индекс состояния в таблице {@code q}. Проверяется в конструкторе
+ *       (через {@link Environment#reset()}) и в рантайме
+ *       ({@link #stateIndex(float[])} бросает {@link IllegalStateException},
+ *       если наблюдение не one-hot). Для сред с непрерывным или
+ *       многомерным наблюдением используйте {@link DqnTrainer}.</li>
+ * </ul>
  */
 public final class QLearningTrainer implements RlTrainer {
 
@@ -45,6 +54,21 @@ public final class QLearningTrainer implements RlTrainer {
                             + " > MAX_STATES=" + MAX_STATES
                             + " — нужен DQN, не tabular Q-learning");
         }
+        // Проверка one-hot: один reset() в конструкторе. Среда сбрасывается
+        // в начальное состояние — это side effect, но он безопасен: обучение
+        // всё равно начнётся с env.reset() в первом trainIteration().
+        float[] probe = env.reset();
+        if (probe == null || probe.length != env.observationSize())
+            throw new IllegalArgumentException(
+                    "env.reset() вернул " + (probe == null ? "null" : probe.length)
+                            + " значений, ожидалось " + env.observationSize());
+        if (countOneHot(probe) != 1)
+            throw new IllegalArgumentException(
+                    "QLearningTrainer: наблюдение должно быть one-hot "
+                            + "(ровно один элемент > 0.5), получено: "
+                            + java.util.Arrays.toString(probe)
+                            + ". Для непрерывных наблюдений используйте DqnTrainer.");
+
         this.env = env;
         this.alpha = alpha;
         this.gamma = gamma;
@@ -53,6 +77,13 @@ public final class QLearningTrainer implements RlTrainer {
         this.epsilonDecaySteps = epsilonDecaySteps;
         this.rnd = new Random(seed);
         this.q = new float[env.observationSize()][env.numActions()];
+    }
+
+    /** Сколько элементов {@code > 0.5} в наблюдении (для проверки one-hot). */
+    private static int countOneHot(float[] obs) {
+        int n = 0;
+        for (float v : obs) if (v > 0.5f) n++;
+        return n;
     }
 
     @Override
@@ -121,11 +152,18 @@ public final class QLearningTrainer implements RlTrainer {
         return epsilonStart + t * (epsilonEnd - epsilonStart);
     }
 
-    /** One-hot наблюдение → индекс состояния. */
+    /**
+     * One-hot наблюдение → индекс состояния.
+     *
+     * @throws IllegalStateException если наблюдение не one-hot (нет элемента
+     *                               {@code > 0.5}) — проверка в конструкторе
+     *                               ловит это раньше, но среда может вернуть
+     *                               не one-hot в середине эпизода
+     */
     private int stateIndex(float[] obs) {
         for (int i = 0; i < obs.length; i++) {
             if (obs[i] > 0.5f) return i;
         }
-        throw new IllegalStateException("observation not one-hot");
+        throw new IllegalStateException("observation not one-hot: " + java.util.Arrays.toString(obs));
     }
 }

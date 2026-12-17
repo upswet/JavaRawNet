@@ -59,9 +59,10 @@ public final class ReinforceTrainer implements RlTrainer {
     private final int nEpochs;
     private final int miniBatchSize;
     private final Random rnd;
+    private final double[] sampleBuf;
 
     /** Записанный переход эпизода: state, action, reward. */
-    private record Step(float[] state, int action, float reward) {}
+    private record Step(float[] state, int action, float reward, float[] logits) {}
 
     /** Метрики последней итерации; заполняются в {@link #trainIteration()}. */
     private RlMetrics lastMetrics = new RlMetrics(0f, 0f, 0f, Float.NaN, 0f, 0);
@@ -79,6 +80,7 @@ public final class ReinforceTrainer implements RlTrainer {
         this.nEpochs = nEpochs;
         this.miniBatchSize = miniBatchSize;
         this.rnd = new Random(seed);
+        this.sampleBuf = new double[env.numActions()];
     }
 
     /** Упрощённый конструктор: clipEps=0.2, nEpochs=4, miniBatch=64. */
@@ -101,11 +103,12 @@ public final class ReinforceTrainer implements RlTrainer {
 
         while (!done) {
             float[] logits = policy.forward(s, true);
-            int a = Categorical.sample(logits, rnd);
+            int a = Categorical.sample(logits, rnd, sampleBuf);
             Environment.StepResult step = env.step(a);
 
             // state.clone() — s может быть внутренним буфером среды.
-            trajectory.add(new Step(s.clone(), a, step.reward()));
+            // logits.clone() — policy.forward перезаписывает буфер на след. шаге.
+            trajectory.add(new Step(s.clone(), a, step.reward(), logits.clone()));
             totalReward += step.reward();
             s = step.observation();
             done = step.done();
@@ -153,15 +156,16 @@ public final class ReinforceTrainer implements RlTrainer {
             }
         }
 
-        // ==================== 4. Старые logits для clip ====================
+// ==================== 4. Старые logits для clip ====================
+// Берём logits, сохранённые при сборе траектории (training = true).
+// Пересчёт через forward(training = false) дал бы другие значения
+// при наличии Dropout в policy — ratio != 1 на первой эпохе.
         float[][] oldLogits = new float[T][];
         for (int t = 0; t < T; t++) {
-            oldLogits[t] = policy.forward(trajectory.get(t).state(), false).clone();
+            oldLogits[t] = trajectory.get(t).logits();
             for (float z : oldLogits[t]) {
                 if (Float.isNaN(z) || Float.isInfinite(z)) {
-                    throw new IllegalStateException(
-                            "NaN/Inf в oldLogits на шаге " + t
-                                    + " — веса сети уже взорвались");
+                    throw new IllegalStateException("NaN/Inf в oldLogits на шаге " + t + " — веса сети уже взорвались");
                 }
             }
         }

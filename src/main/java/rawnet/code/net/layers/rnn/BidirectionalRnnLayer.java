@@ -150,8 +150,7 @@ public class BidirectionalRnnLayer extends Layer {
 
         // 2) обратный вход: reversedInput[τ] = input[T-1-τ]
         for (int t = 0; t < seqLen; t++) {
-            System.arraycopy(input, t * features,
-                    reversedInput, (seqLen - 1 - t) * features, features);
+            System.arraycopy(input, t * features, reversedInput, (seqLen - 1 - t) * features, features);
         }
         float[] outB = backwardRnn.forward(reversedInput, training);
 
@@ -159,8 +158,7 @@ public class BidirectionalRnnLayer extends Layer {
         if (returnSequences) {
             for (int t = 0; t < seqLen; t++) {
                 System.arraycopy(outF, t * hidden, output, t * 2 * hidden, hidden);
-                System.arraycopy(outB, (seqLen - 1 - t) * hidden,
-                        output, t * 2 * hidden + hidden, hidden);
+                System.arraycopy(outB, (seqLen - 1 - t) * hidden, output, t * 2 * hidden + hidden, hidden);
             }
         } else {
             System.arraycopy(outF, 0, output, 0, hidden);       // h_{T-1}^f
@@ -178,8 +176,7 @@ public class BidirectionalRnnLayer extends Layer {
         if (returnSequences) {
             for (int t = 0; t < seqLen; t++) {
                 System.arraycopy(deltaNext, t * 2 * hidden, deltaF, t * hidden, hidden);
-                System.arraycopy(deltaNext, t * 2 * hidden + hidden,
-                        deltaB, (seqLen - 1 - t) * hidden, hidden);
+                System.arraycopy(deltaNext, t * 2 * hidden + hidden, deltaB, (seqLen - 1 - t) * hidden, hidden);
             }
         } else {
             System.arraycopy(deltaNext, 0, deltaF, 0, hidden);

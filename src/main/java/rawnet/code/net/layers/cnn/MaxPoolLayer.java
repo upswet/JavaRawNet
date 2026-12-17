@@ -95,7 +95,11 @@ public class MaxPoolLayer extends Layer {
         if (inputShape == null)
             throw new IllegalStateException("MaxPoolLayer.allocateBuffers: inputShape должен быть заданы");
 
-        outputShape = computeOutputShape(inputShape, poolSize, stride);
+        // outputShape уважаем, если он уже задан (например, прочитан из
+        // потока в load()); иначе вычисляем по параметрам пулинга.
+        if (outputShape == null) {
+            outputShape = computeOutputShape(inputShape, poolSize, stride);
+        }
 
         if (!inputShape.isCnn())
             throw new IllegalArgumentException("MaxPoolLayer.allocateBuffers: ожидался CNN-вход, получено " + inputShape);

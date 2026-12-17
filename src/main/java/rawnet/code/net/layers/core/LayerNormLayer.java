@@ -104,6 +104,7 @@ public class LayerNormLayer extends Layer {
     private float[] out;
     private float[] prevDelta;
     private float[] xhat;
+    private float[] dxhat;
     /** {@code 1 / sqrt(var + eps)} последнего forward. */
     private float invStd;
 
@@ -149,6 +150,7 @@ public class LayerNormLayer extends Layer {
         this.out       = new float[size];
         this.prevDelta = new float[size];
         this.xhat      = new float[size];
+        this.dxhat     = new float[size];
         return this;
     }
 
@@ -207,7 +209,6 @@ public class LayerNormLayer extends Layer {
                     "LayerNormLayer.backward: ожидалось " + size + ", получено " + deltaNext.length);
 
         // dgamma, dbeta и dxhat = deltaNext * gamma
-        float[] dxhat = new float[size];
         for (int i = 0; i < size; i++) {
             float d = deltaNext[i];
             gammaGrad[i] += d * xhat[i];

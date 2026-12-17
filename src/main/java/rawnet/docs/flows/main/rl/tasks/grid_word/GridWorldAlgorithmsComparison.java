@@ -161,9 +161,10 @@ public final class GridWorldAlgorithmsComparison {
         float[] s = env.reset();
         float totalReward = 0f;
         int steps = 0;
+        final double[] sampleBuf = new double[env.numActions()];
         while (steps < 50) {
             float[] logits = actor.forward(s, false);
-            int a = Categorical.sample(logits, rnd);
+            int a = Categorical.sample(logits, rnd, sampleBuf);
             Environment.StepResult step = env.step(a);
             s = step.observation();
             totalReward += step.reward();
