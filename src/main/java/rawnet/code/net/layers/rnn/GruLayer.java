@@ -406,6 +406,18 @@ public class GruLayer extends Layer implements MaskConsumer {
         for (int i = 0; i < biases.length; i++) biases[i] = in.readFloat();
     }
 
+    /** {@inheritDoc} <p>Возвращает {@code {weightGrad, [biasGrad]}} — ссылки. */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ weightGrad, new float[][]{ biasGrad } };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {weights, [biases]}} — ссылки. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ weights, new float[][]{ biases } };
+    }
+
     // ==================== хелперы ====================
 
     private static void clipByNorm(float[] v, float clipNorm) {

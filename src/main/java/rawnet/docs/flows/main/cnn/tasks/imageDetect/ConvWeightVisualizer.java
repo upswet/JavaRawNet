@@ -144,7 +144,7 @@ public final class ConvWeightVisualizer {
         List<NamedLayer> out = new ArrayList<>();
 
         if (model instanceof Sequence seq) {
-            Layer[] layers = seq.layersForPrint();   // публичный [DEBUG]-метод, отдаёт копию
+            Layer[] layers = seq.layers().values().toArray(new Layer[0]);
             for (int i = 0; i < layers.length; i++) {
                 if (layers[i] instanceof ConvLayer conv) {
                     out.add(new NamedLayer("#" + i, conv));

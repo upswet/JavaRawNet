@@ -822,4 +822,20 @@ public class EmbeddingLayer extends Layer implements IndexConsumer {
             if (sorted[i] != sorted[n - 1]) sorted[n++] = sorted[i];
         return Arrays.copyOf(sorted, n);
     }
+
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает {@code {EG}} — ссылку на внутренний массив градиентов
+     * (не копию). Biases у {@code EmbeddingLayer} нет.
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ EG };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {E}} — ссылку. Biases нет. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ E };
+    }
 }

@@ -32,7 +32,7 @@ public final class SlowStyleTransfer {
         final int S = content.getWidth();
         final int H = content.getHeight();
 
-        List<Layer> layers = Model.layers(cnn);
+        List<Layer> layers = cnn.layers().values().stream().toList();
         int maxLayer = Math.max(contentLayer, max(styleLayers));
         if (maxLayer >= layers.size())
             throw new IllegalArgumentException(

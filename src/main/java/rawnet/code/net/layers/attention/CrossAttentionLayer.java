@@ -511,6 +511,27 @@ public class CrossAttentionLayer extends Layer implements NInputLayer, NInputMas
         readMat(in, Wo); readVec(in, bo);
     }
 
+    /** {@inheritDoc} <p>Возвращает ссылки: {@code WqG, [bqG], WkG, [bkG], WvG, [bvG], WoG, [boG]}. */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{
+                WqG, new float[][]{ bqG },
+                WkG, new float[][]{ bkG },
+                WvG, new float[][]{ bvG },
+                WoG, new float[][]{ boG }
+        };
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{
+                Wq, new float[][]{ bq },
+                Wk, new float[][]{ bk },
+                Wv, new float[][]{ bv },
+                Wo, new float[][]{ bo }
+        };
+    }
+
     private static void writeMat(DataOutputStream out, float[][] m) throws IOException {
         for (float[] r : m) for (float v : r) out.writeFloat(v);
     }

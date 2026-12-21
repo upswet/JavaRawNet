@@ -13,6 +13,8 @@ import rawnet.code.net.core.optimizator.Optimizer;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -234,5 +236,29 @@ public class ModelLayer extends Layer {
         trainable = in.readBoolean();
         model = Model.load(in);          // вложенная модель
         allocateBuffers();
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>Для {@code trainable=true} — объединение градиентов всех слоёв
+     * вложенной модели (в порядке forward). Для {@code trainable=false} —
+     * пустой массив (модель заморожена).
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        if (!trainable || model == null) return NO_GRADIENTS;
+        List<float[][]> out = new ArrayList<>();
+        for (Layer l : model.layers().values())
+            for (float[][] g : l.gradientArrays()) out.add(g);
+        return out.toArray(new float[0][][]);
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        if (!trainable || model == null) return NO_GRADIENTS;
+        List<float[][]> out = new ArrayList<>();
+        for (Layer l : model.layers().values())
+            for (float[][] w : l.weightArrays()) out.add(w);
+        return out.toArray(new float[0][][]);
     }
 }

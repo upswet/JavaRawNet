@@ -152,20 +152,7 @@ public final class ActivationVisualizer {
      * @throws IllegalStateException для других реализаций {@link Model}
      */
     private static List<Layer> layerSequence(Model model) {
-        List<Layer> layers = new ArrayList<>();
-        if (model instanceof Sequence seq) {
-            for (Layer l : seq.layersForPrint()) layers.add(l);
-            return layers;
-        }
-        if (model instanceof Functional fn) {
-            for (Functional.Node n : fn.debugTopo()) {
-                if (n.layer != null) layers.add(n.layer);
-            }
-            return layers;
-        }
-        throw new IllegalStateException(
-                "ActivationVisualizer: поддерживаются только Sequence и Functional, получено "
-                        + model.getClass().getName());
+        return (List<Layer>) model.layers().values();
     }
 
     /** Короткое имя слоя для подписи в логе/имени файла. */

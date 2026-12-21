@@ -344,6 +344,18 @@ public class ElmanRnnLayer extends Layer implements MaskConsumer {
         loadParams(in);
     }
 
+    /** {@inheritDoc} <p>Возвращает {@code {weightGrad, [biasGrad]}} — ссылки. */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ weightGrad, new float[][]{ biasGrad } };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {weights, [biases]}} — ссылки. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ weights, new float[][]{ biases } };
+    }
+
     /** Записывает только веса и смещения (без имени класса и форм). */
     public void saveParams(DataOutputStream out) throws IOException {
         for (float[] row : weights) for (float v : row) out.writeFloat(v);

@@ -416,4 +416,31 @@ public class BidirectionalLayer extends Layer implements MaskConsumer {
                             + cell.outputShape() + ", ожидалось " + innerOut);
         return cell;
     }
+
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает объединение градиентов прямого и обратного направлений
+     * ({@code forwardRnn.gradientArrays()} + {@code backwardRnn.gradientArrays()}).
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        if (forwardRnn == null) return NO_GRADIENTS;
+        float[][][] f = forwardRnn.gradientArrays();
+        float[][][] b = backwardRnn.gradientArrays();
+        float[][][] r = new float[f.length + b.length][][];
+        System.arraycopy(f, 0, r, 0, f.length);
+        System.arraycopy(b, 0, r, f.length, b.length);
+        return r;
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        if (forwardRnn == null) return NO_GRADIENTS;
+        float[][][] f = forwardRnn.weightArrays();
+        float[][][] b = backwardRnn.weightArrays();
+        float[][][] r = new float[f.length + b.length][][];
+        System.arraycopy(f, 0, r, 0, f.length);
+        System.arraycopy(b, 0, r, f.length, b.length);
+        return r;
+    }
 }

@@ -178,4 +178,15 @@ public class TimeDistributedDenseLayer extends Layer {
         for (float[] r : W) for (int j = 0; j < r.length; j++) r[j] = in.readFloat();
         for (int i = 0; i < b.length; i++) b[i] = in.readFloat();
     }
+
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ WG, new float[][]{ bG } };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {W, [b]}} — ссылки. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ W, new float[][]{ b } };
+    }
 }

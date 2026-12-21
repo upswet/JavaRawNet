@@ -153,11 +153,12 @@ class NetTutorialTest {
         net.save(file);
 
         Sequence loaded = (Sequence) Model.load(file);
-        assertEquals(3, loaded.layersForPrint().length);
-        assertInstanceOf(Gelu.class, ((ActivationLayer) loaded.layersForPrint()[0]).getActivate());
-        assertInstanceOf(Silu.class, ((ActivationLayer) loaded.layersForPrint()[1]).getActivate());
-        assertInstanceOf(Mish.class, ((ActivationLayer) loaded.layersForPrint()[2]).getActivate());
-        assertTrue(((Gelu) ((ActivationLayer) loaded.layersForPrint()[0]).getActivate()).isApproximate());
+        List<Layer> layers = loaded.layers().values().stream().toList();
+        assertEquals(3, layers.size());
+        assertInstanceOf(Gelu.class, ((ActivationLayer) layers.get(0)).getActivate());
+        assertInstanceOf(Silu.class, ((ActivationLayer) layers.get(1)).getActivate());
+        assertInstanceOf(Mish.class, ((ActivationLayer) layers.get(2)).getActivate());
+        assertTrue(((Gelu) ((ActivationLayer) layers.get(0)).getActivate()).isApproximate());
     }
 
     // =====================================================================

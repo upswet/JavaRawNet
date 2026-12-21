@@ -640,6 +640,39 @@ public class NInputAttentionLayer extends Layer implements NInputLayer, NInputMa
         readMat(in, Wo); readVec(in, bo);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает ссылки в порядке:
+     * {@code WqG, [bqG], (WkG[g], [bkG[g]], WvG[g], [bvG[g]])×groups, WoG, [boG]}.
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        int groups = kvLensActual.length;
+        float[][][] r = new float[2 + 4 * groups + 2][][];
+        int idx = 0;
+        r[idx++] = WqG; r[idx++] = new float[][]{ bqG };
+        for (int g = 0; g < groups; g++) {
+            r[idx++] = WkG[g]; r[idx++] = new float[][]{ bkG[g] };
+            r[idx++] = WvG[g]; r[idx++] = new float[][]{ bvG[g] };
+        }
+        r[idx++] = WoG; r[idx++] = new float[][]{ boG };
+        return r;
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        int groups = kvLensActual.length;
+        float[][][] r = new float[2 + 4 * groups + 2][][];
+        int idx = 0;
+        r[idx++] = Wq; r[idx++] = new float[][]{ bq };
+        for (int g = 0; g < groups; g++) {
+            r[idx++] = Wk[g]; r[idx++] = new float[][]{ bk[g] };
+            r[idx++] = Wv[g]; r[idx++] = new float[][]{ bv[g] };
+        }
+        r[idx++] = Wo; r[idx++] = new float[][]{ bo };
+        return r;
+    }
+
     private static void writeMat(DataOutputStream out, float[][] m) throws IOException {
         for (float[] r : m) for (float v : r) out.writeFloat(v);
     }

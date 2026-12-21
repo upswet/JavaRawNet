@@ -85,9 +85,11 @@ public class InstanceNormLayer extends Layer {
     float[] gamma;
     /** Обучаемый сдвиг; {@code beta[c]} для канала {@code c}. */
     float[] beta;
+    private float[][] betaAsMatrix;
 
     private float[] gammaGrad;
     private float[] betaGrad;
+    private float[][] betaGradAsMatrix;
 
     /**
      * Обёртки {@code [1][channels]} для вызова матричной версии
@@ -142,9 +144,9 @@ public class InstanceNormLayer extends Layer {
                 * (inputShape.seqLen() == 0 ? 1 : inputShape.seqLen());
 
         this.gamma     = new float[channels];
-        this.beta      = new float[channels];
+        this.beta      = new float[channels]; betaAsMatrix = new float[][]{ beta };
         this.gammaGrad = new float[channels];
-        this.betaGrad  = new float[channels];
+        this.betaGrad  = new float[channels]; this.betaGradAsMatrix = new float[][]{ betaGrad };
 
         Arrays.fill(gamma, 1f);
 
@@ -320,5 +322,17 @@ public class InstanceNormLayer extends Layer {
         allocateBuffers();
         for (int c = 0; c < channels; c++) gamma[c] = in.readFloat();
         for (int c = 0; c < channels; c++) beta[c]  = in.readFloat();
+    }
+
+    /** {@inheritDoc} <p>Возвращает ссылки на {@code gammaGrad} и {@code betaGrad}. */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ gammaGradAsMatrix, betaGradAsMatrix };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {gammaAsMatrix, betaAsMatrix}} — ссылки. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ gammaAsMatrix, betaAsMatrix };
     }
 }

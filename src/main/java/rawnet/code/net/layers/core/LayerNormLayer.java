@@ -84,9 +84,11 @@ public class LayerNormLayer extends Layer {
     float[] gamma;
     /** Обучаемый сдвиг; {@code beta[i]} для признака {@code i}. */
     float[] beta;
+    private float[][] betaAsMatrix;
 
     private float[] gammaGrad;
     private float[] betaGrad;
+    private float[][] betaGradAsMatrix;
 
     /**
      * Обёртки {@code [1][size]} для вызова матричной версии
@@ -136,9 +138,9 @@ public class LayerNormLayer extends Layer {
         this.size = inputShape.size();
 
         this.gamma     = new float[size];
-        this.beta      = new float[size];
+        this.beta      = new float[size];   this.betaAsMatrix = new float[][]{ beta };
         this.gammaGrad = new float[size];
-        this.betaGrad  = new float[size];
+        this.betaGrad  = new float[size];   this.betaGradAsMatrix = new float[][]{ betaGrad };
 
         Arrays.fill(gamma, 1f);
 
@@ -291,5 +293,21 @@ public class LayerNormLayer extends Layer {
         allocateBuffers();
         for (int i = 0; i < size; i++) gamma[i] = in.readFloat();
         for (int i = 0; i < size; i++) beta[i]  = in.readFloat();
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает {@code {gammaGradAsMatrix, betaGradAsMatrix}} — ссылки
+     * на {@code gammaGrad} и {@code betaGrad} (обёрнутые в {@code [1][size]}).
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ gammaGradAsMatrix, betaGradAsMatrix };
+    }
+
+    /** {@inheritDoc} <p>Возвращает {@code {gammaAsMatrix, betaAsMatrix}} — ссылки. */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ gammaAsMatrix, betaAsMatrix };
     }
 }

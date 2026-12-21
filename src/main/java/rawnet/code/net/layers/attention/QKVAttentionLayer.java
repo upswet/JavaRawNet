@@ -514,6 +514,17 @@ public class QKVAttentionLayer extends Layer implements NInputLayer, NInputMaske
         readVec(in, bo);
     }
 
+    /** {@inheritDoc} <p>Возвращает ссылки: {@code WoG, [boG]}. */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ WoG, new float[][]{ boG } };
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ Wo, new float[][]{ bo } };
+    }
+
     private static void writeMat(DataOutputStream out, float[][] m) throws IOException {
         for (float[] r : m) for (float v : r) out.writeFloat(v);
     }

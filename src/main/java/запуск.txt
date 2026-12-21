@@ -1,0 +1,1 @@
+.\Concat-Tree.ps1 -Path "d:\Work\документация\0_нейронки\книги\пишу сам\JavaRawNet\src\main\java\rawnet\code" -Extensions ".md",".java" -Output "dump.txt" -MaxSizeMB ([double]0.1)

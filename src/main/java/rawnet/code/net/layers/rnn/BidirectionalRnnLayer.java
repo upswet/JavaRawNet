@@ -241,4 +241,26 @@ public class BidirectionalRnnLayer extends Layer {
         forwardRnn.loadParams(in);
         backwardRnn.loadParams(in);
     }
+
+    @Override
+    public float[][][] gradientArrays() {
+        if (forwardRnn == null) return NO_GRADIENTS;
+        float[][][] f = forwardRnn.gradientArrays();
+        float[][][] b = backwardRnn.gradientArrays();
+        float[][][] r = new float[f.length + b.length][][];
+        System.arraycopy(f, 0, r, 0, f.length);
+        System.arraycopy(b, 0, r, f.length, b.length);
+        return r;
+    }
+
+    @Override
+    public float[][][] weightArrays() {
+        if (forwardRnn == null) return NO_GRADIENTS;
+        float[][][] f = forwardRnn.weightArrays();
+        float[][][] b = backwardRnn.weightArrays();
+        float[][][] r = new float[f.length + b.length][][];
+        System.arraycopy(f, 0, r, 0, f.length);
+        System.arraycopy(b, 0, r, f.length, b.length);
+        return r;
+    }
 }

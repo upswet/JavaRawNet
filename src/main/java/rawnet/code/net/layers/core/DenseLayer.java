@@ -263,4 +263,24 @@ public class DenseLayer extends Layer {
             biasGrad[i] *= scale;
         }
     }
+
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает {@code {weightGrad, biasGrad}} — ссылки на внутренние
+     * массивы (не копии).
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        return new float[][][]{ weightGrad, new float[][]{ biasGrad } };
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>Возвращает {@code {weights, [biases]}} — ссылки; порядок совпадает
+     * с {@link #gradientArrays()}.
+     */
+    @Override
+    public float[][][] weightArrays() {
+        return new float[][][]{ weights, new float[][]{ biases } };
+    }
 }

@@ -67,7 +67,7 @@ public final class StyleStylizerTrainer {
                                  int[] styleLayers,
                                  float alpha, float beta,
                                  int iterations, float lr) throws IOException {
-        List<Layer> cnnLayers = Model.layers(cnn);
+        List<Layer> cnnLayers = (List<Layer>) cnn.layers().values();
         int maxLayer = Math.max(contentLayer, max(styleLayers));
         if (maxLayer >= cnnLayers.size())
             throw new IllegalArgumentException(

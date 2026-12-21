@@ -491,4 +491,49 @@ public class ConvLayer extends Layer {
                     for (int k = 0; k < row.length; k++) row[k] = in.readFloat();
         for (int i = 0; i < biases.length; i++) biases[i] = in.readFloat();
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p><b>Внимание:</b> для {@code ConvLayer} возвращает <b>плоскую копию</b>
+     * {@code weightGrad} (O(число параметров)) + ссылку на {@code biasGrad}.
+     * Копия нужна, потому что {@code weightGrad} — 4D, а контракт
+     * {@code gradientArrays()} — 2D-матрицы. Не вызывайте в горячем цикле
+     * ({@code forward/backward/update}); для EWC/диагностики — ок.
+     */
+    @Override
+    public float[][][] gradientArrays() {
+        int flatSize = inChannels * kH * kW;
+        float[][] flat = new float[outChannels][flatSize];
+        for (int oc = 0; oc < outChannels; oc++) {
+            int idx = 0;
+            for (int ic = 0; ic < inChannels; ic++)
+                for (int kh = 0; kh < kH; kh++)
+                    for (int kw = 0; kw < kW; kw++)
+                        flat[oc][idx++] = weightGrad[oc][ic][kh][kw];
+        }
+        return new float[][][]{ flat, new float[][]{ biasGrad } };
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p><b>Внимание:</b> возвращает <b>плоскую копию</b> {@code weights}
+     * (O(число параметров)) + ссылку на {@code biases}. Копия нужна, потому
+     * что {@code weights} — 4D, а контракт {@code weightArrays()} — 2D-матрицы.
+     * Не вызывайте в горячем цикле; для EWC/диагностики — ок.
+     */
+    @Override
+    public float[][][] weightArrays() {
+        int flatSize = inChannels * kH * kW;
+        float[][] flat = new float[outChannels][flatSize];
+        for (int oc = 0; oc < outChannels; oc++) {
+            int idx = 0;
+            for (int ic = 0; ic < inChannels; ic++)
+                for (int kh = 0; kh < kH; kh++)
+                    for (int kw = 0; kw < kW; kw++)
+                        flat[oc][idx++] = weights[oc][ic][kh][kw];
+        }
+        return new float[][][]{ flat, new float[][]{ biases } };
+    }
 }
