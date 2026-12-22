@@ -1,4 +1,4 @@
-package rawnet.code.rl;
+package rawnet.code.net.rl;
 
 import java.util.Random;
 

@@ -1,4 +1,4 @@
-package rawnet.code.rl.training;
+package rawnet.code.net.rl.training;
 
 /**
  * Общий контракт RL-тренера.

@@ -1,4 +1,4 @@
-package rawnet.docs.flows.subs.tuning.code;
+package rawnet.docs.ext.continual_learning;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;

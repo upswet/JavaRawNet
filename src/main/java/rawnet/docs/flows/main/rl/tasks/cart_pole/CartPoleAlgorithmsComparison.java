@@ -5,11 +5,11 @@ import rawnet.code.net.core.activate.LeakyRelu;
 import rawnet.code.net.core.optimizator.AdamW;
 import rawnet.code.net.layers.core.DenseLayer;
 import rawnet.code.net.model.functional.Functional;
-import rawnet.code.rl.Categorical;
-import rawnet.code.rl.Environment;
-import rawnet.code.rl.training.PpoTrainer;
-import rawnet.code.rl.training.ReinforceTrainer;
-import rawnet.code.rl.training.RlTraining;
+import rawnet.code.net.rl.Categorical;
+import rawnet.code.net.rl.Environment;
+import rawnet.code.net.rl.training.PpoTrainer;
+import rawnet.code.net.rl.training.ReinforceTrainer;
+import rawnet.code.net.rl.training.RlTraining;
 
 import java.util.Locale;
 

@@ -1,4 +1,4 @@
-# Дообучение без забывания
+# Continual Learning (непрерывное обучение)
 
 ## Проблематика
 
@@ -62,7 +62,7 @@ LoRA хочет, чтобы ΔW имела ранг не больше r, где 
 
 Итог: B A имеет размер d × k, но параметров всего r(d+k) вместо dk.
 
-[LoRALayer.java](../../../../code/net/layers/adapters/LoRALayer.java)
+[LoRALayer.java](../../code/net/layers/adapters/LoRALayer.java)
 
 
 ## EWC (Elastic Weight Consolidation)
@@ -129,7 +129,7 @@ $$
 EWC использует только диагональ — по одному числу на параметр. 
 Это грубое упрощение (предполагает, что параметры независимы), но дёшево и на практике работает.
 
-[FisherInformation](../../../../code/net/core/regularizer/ewc/FisherInformation.java) - вычисление диагонали Фишера
+[FisherInformation](../../code/net/core/regularizer/ewc/FisherInformation.java) - вычисление диагонали Фишера
 ```java
 for (Object obj : samples) {
     model.zeroGrad();
@@ -152,7 +152,7 @@ for (Object obj : samples) {
 thetaStar — снимок весов до подсчёта: Это θ_old∗ из формулы EWC — точка, вокруг которой будет «пружина». 
 Копия делается глубокой (deepCopy), чтобы последующее обучение не изменило снимок.
 
-[Fisher](../../../../code/net/core/regularizer/ewc/Fisher.java)  - контейнер результат
+[Fisher](../../code/net/core/regularizer/ewc/Fisher.java)  - контейнер результат
 ```java
 public final class Fisher {
     private final Map<String, float[][][]> fisher;
@@ -162,7 +162,7 @@ public final class Fisher {
 ```
 Это просто пара «диагональ Фишера + снимок весов», привязанная к ключам слоёв. 
 
-[EwcGradientRegularizer](../../../../code/net/core/regularizer/ewc/EwcGradientRegularizer.java) - сам штраф
+[EwcGradientRegularizer](../../code/net/core/regularizer/ewc/EwcGradientRegularizer.java) - сам штраф
 
 ## LwF (Learning without Forgetting)
 
@@ -182,7 +182,7 @@ $$
 
 ## Практический эксперимент
 
-[MnistContinualLearning.java](code/MnistContinualLearning.java)
+[MnistContinualLearning.java](continual_learning/MnistContinualLearning.java)
 
 | Сценарий | acc(0–6) до | acc(0–6) после | acc(7) | acc(8) | acc(9) |
 | --- | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 package rawnet.docs.flows.main.rl.tasks.cart_pole;
 
-import rawnet.code.rl.Environment;
+import rawnet.code.net.rl.Environment;
 
 /**
  * CartPole — тележка с шестом. Классическая RL-среда.

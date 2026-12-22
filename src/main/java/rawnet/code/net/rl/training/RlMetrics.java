@@ -1,4 +1,4 @@
-package rawnet.code.rl.training;
+package rawnet.code.net.rl.training;
 
 /**
  * Метрики одной итерации RL-тренера.

@@ -1,9 +1,9 @@
-package rawnet.code.rl.training;
+package rawnet.code.net.rl.training;
 
 import rawnet.code.net.core.optimizator.Optimizer;
 import rawnet.code.net.model.functional.Functional;
-import rawnet.code.rl.Categorical;
-import rawnet.code.rl.Environment;
+import rawnet.code.net.rl.Categorical;
+import rawnet.code.net.rl.Environment;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -1,6 +1,6 @@
 package rawnet.docs.flows.main.rl.tasks.grid_word;
 
-import rawnet.code.rl.Environment;
+import rawnet.code.net.rl.Environment;
 
 import java.util.Random;
 

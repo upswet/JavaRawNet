@@ -1,4 +1,4 @@
-package rawnet.code.rl;
+package rawnet.code.net.rl;
 
 /**
  * Среда, в которой действует RL-агент.

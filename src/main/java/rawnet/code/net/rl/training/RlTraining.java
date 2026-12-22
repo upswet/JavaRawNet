@@ -1,4 +1,4 @@
-package rawnet.code.rl.training;
+package rawnet.code.net.rl.training;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
